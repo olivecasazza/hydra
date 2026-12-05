@@ -333,10 +333,9 @@ in
         + "\n"
         + (builtins.readFile ./private_ci_data_authz.py)
       );
-      configurators = lib.mkAfter [
-        "GithubProjectsRefreshConfigurator(${toString cfg.githubProjectsRefreshInterval})"
-        "PrivateCiDataAuthzConfigurator(${lib.boolToString cfg.protectCiData})"
-      ];
+      configurators = lib.mkAfter (
+        import ./configurators.nix { inherit (cfg) githubProjectsRefreshInterval protectCiData; }
+      );
     };
 
     # Local worker — co-located with master. Heavy lifting goes to remote

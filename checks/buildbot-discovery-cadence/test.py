@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -167,9 +168,22 @@ def test_private_ci_data_authz(source, private_source):
     assert len(disabled_authz.allowRules) == 1
 
 
+def test_rendered_configurators(source, private_source, rendered):
+    # The module splices these strings into master.cfg; evaluate them the same way.
+    namespace = {
+        "GithubProjectsRefreshConfigurator": load_configurator(source),
+        "PrivateCiDataAuthzConfigurator": load_private_configurator(source, private_source),
+    }
+    for enabled, expressions in ((True, rendered["protected"]), (False, rendered["open"])):
+        configurators = [eval(expression, dict(namespace)) for expression in expressions]
+        private = [c for c in configurators if isinstance(c, namespace["PrivateCiDataAuthzConfigurator"])]
+        assert len(private) == 1 and private[0].enabled is enabled, expressions
+
+
 if __name__ == "__main__":
     source = Path(sys.argv[1])
     private_source = Path(sys.argv[2])
     test_refresh_reconfiguration_preserves_scheduler_state(source)
     test_refresh_requires_exactly_one_match(source)
     test_private_ci_data_authz(source, private_source)
+    test_rendered_configurators(source, private_source, json.loads(Path(sys.argv[3]).read_text()))
