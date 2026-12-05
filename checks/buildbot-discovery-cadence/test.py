@@ -129,8 +129,9 @@ def test_private_ci_data_authz(source, private_source):
             util.RolesFromGroups(groupPrefix=""),
         ],
     )
-    authz.setMaster(object())
+    # master.cfg runs configurators before the master exists; Authz.setMaster wires rules later.
     configurator.configure({"www": {"authz": authz}})
+    authz.setMaster(object())
 
     assert type(authz.allowRules[0]).__name__ == "AnyReadEndpointMatcher"
     assert result_of(authz.assertUserAllowed("logs/1", "get", {}, {"username": "olivecasazza"})) is None
@@ -163,8 +164,8 @@ def test_private_ci_data_authz(source, private_source):
         allowRules=[util.AnyEndpointMatcher(role="admin", defaultDeny=False)],
         roleMatchers=[util.RolesFromUsername(roles=["admin"], usernames=["olivecasazza"])],
     )
-    disabled_authz.setMaster(object())
     load_private_configurator(source, private_source)(False).configure({"www": {"authz": disabled_authz}})
+    disabled_authz.setMaster(object())
     assert len(disabled_authz.allowRules) == 1
 
 

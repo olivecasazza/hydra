@@ -40,6 +40,5 @@ class PrivateCiDataAuthzConfigurator(ConfiguratorBase):
                 f"found {len(matches)}"
             )
 
-        matcher = AnyReadEndpointMatcher(role="admin", defaultDeny=True)
-        matcher.setAuthz(authz)
-        rules.insert(0, matcher)
+        # No setAuthz here: the master does not exist yet; Authz.setMaster wires every rule.
+        rules.insert(0, AnyReadEndpointMatcher(role="admin", defaultDeny=True))
